@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Preferences</title>
+    <style>
+        body.dark {
+            background: #222;
+            color: #eee;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>User Preferences</h1>
+    <label>Language:
+        <select id="lang-select">
+            <option value="en">English</option>
+            <option value="fa">فارسی</option>
+        </select>
+    </label>
+    <label>Theme:
+        <input type="checkbox" id="theme-check"> Dark Mode
+    </label>
+    <button id="save-btn">Save Preferences</button>
+
+    <div id="greeting"></div>
+
+    <script>
+        const CookieUtil = {
+            set(name, value, options = {}) {
+                // options: { expires, path, domain, httpOnly, secure, sameSite }
+                let cookieString = encodeURIComponent(name) + "=" + encodeURIComponent(value);
+
+                if (options.expires) {
+                    // options.expires can be a Date object or number of days
+                    if (typeof options.expires === "number") {
+                        const d = new Date();
+                        d.setTime(d.getTime() + options.expires * 24 * 60 * 60 * 1000);
+                        options.expires = d;
+                    }
+                    cookieString += "; expires=" + options.expires.toUTCString();
+                }
+
+                if (options.path) {
+                    cookieString += "; path=" + options.path;
+                } else {
+                    cookieString += "; path=/"; // sensible default
+                }
+
+                if (options.domain) {
+                    cookieString += "; domain=" + options.domain;
+                }
+                if (options.httpOnly) {
+                    cookieString += "; HttpOnly";
+                }
+                if (options.secure) {
+                    cookieString += "; secure";
+                }
+                if (options.sameSite) {
+                    cookieString += "; samesite=" + options.sameSite;//strics , lax , none
+                }
+
+                document.cookie = cookieString;
+            },
+
+            get(name) {
+                const nameEQ = encodeURIComponent(name) + "=";
+                const cookies = document.cookie.split(";");
+
+                for (let cookie of cookies) {
+                    let trimmedCookie = cookie.trim();
+
+                    if (trimmedCookie.indexOf(nameEQ) === 0) {
+                        return decodeURIComponent(trimmedCookie.substring(nameEQ.length));
+                    }
+                }
+                return null;
+            },
+
+
+            delete(name, path = "/", domain) {
+                this.set(name, "", { expires: new Date(0), path, domain });
+            }
+        };
+
+        // Load existing preferences
+        const savedLang = CookieUtil.get('lang') || 'en';
+        document.getElementById('lang-select').value = savedLang;
+        const savedTheme = CookieUtil.get('theme');
+        if (savedTheme === 'dark') {
+            document.body.classList.add('dark');
+            document.getElementById('theme-check').checked = true;
+        }
+
+        // Save preferences
+        document.getElementById('save-btn').addEventListener('click', () => {
+            const lang = document.getElementById('lang-select').value;
+            const theme = document.getElementById('theme-check').checked ? 'dark' : 'light';
+            CookieUtil.set('lang', lang, { expires: 365 });
+            CookieUtil.set('theme', theme, { expires: 365 });
+            document.body.classList.toggle('dark', theme === 'dark');
+            // After saving, simulate fetching localized greeting
+            fetchGreeting();
+        });
+
+        // Simulate server that reads the lang cookie and returns a greeting
+        function fetchGreeting() {
+            // This fetch automatically sends the lang cookie (because same-origin)
+            // In a real app, server would use it.
+            const lang = CookieUtil.get('lang');
+            const messages = { en: 'Hello, valued user!', fa: 'سلام کاربر گرامی!' };
+            document.getElementById('greeting').textContent = messages[lang] || messages.en;
+        }
+
+        // Initial fetch
+        fetchGreeting();
+    </script>
+</body>
+
+</html>

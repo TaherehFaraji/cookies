@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Cookie Consent Demo</title>
+    <style>
+        #consent-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #333;
+            color: #fff;
+            padding: 15px;
+            text-align: center;
+            display: none;
+        }
+
+        .btn {
+            margin: 0 10px;
+            padding: 6px 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="consent-banner">
+        This site uses cookies for analytics.
+        <button class="btn" id="accept-btn">Accept</button>
+        <button class="btn" id="decline-btn">Decline</button>
+    </div>
+    <script>
+        const CookieUtil = {
+            set(name, value, options = {}) {
+                // options: { expires, path, domain, httpOnly, secure, sameSite }
+                let cookieString = encodeURIComponent(name) + "=" + encodeURIComponent(value);
+
+                if (options.expires) {
+                    // options.expires can be a Date object or number of days
+                    if (typeof options.expires === "number") {
+                        const d = new Date();
+                        d.setTime(d.getTime() + options.expires * 24 * 60 * 60 * 1000);
+                        options.expires = d;
+                    }
+                    cookieString += "; expires=" + options.expires.toUTCString();
+                }
+
+                if (options.path) {
+                    cookieString += "; path=" + options.path;
+                } else {
+                    cookieString += "; path=/"; // sensible default
+                }
+
+                if (options.domain) {
+                    cookieString += "; domain=" + options.domain;
+                }
+                if (options.httpOnly) {
+                    cookieString += "; HttpOnly";
+                }
+                if (options.secure) {
+                    cookieString += "; secure";
+                }
+                if (options.sameSite) {
+                    cookieString += "; samesite=" + options.sameSite;//strics , lax , none
+                }
+
+                document.cookie = cookieString;
+            },
+
+            get(name) {
+                const nameEQ = encodeURIComponent(name) + "=";
+                const cookies = document.cookie.split(";");
+
+                for (let cookie of cookies) {
+                    let trimmedCookie = cookie.trim();
+
+                    if (trimmedCookie.indexOf(nameEQ) === 0) {
+                        return decodeURIComponent(trimmedCookie.substring(nameEQ.length));
+                    }
+                }
+                return null;
+            },
+
+
+            delete(name, path = "/", domain) {
+                this.set(name, "", { expires: new Date(0), path, domain });
+            }
+        };
+
+        const banner = document.getElementById('consent-banner');
+        const consent = CookieUtil.get('cookieConsent');
+
+        if (consent === null) {
+            // No decision yet, show banner
+            banner.style.display = 'block';
+        } else if (consent === 'true') {
+            console.log('Analytics cookies enabled (simulated).');
+        } else {
+            console.log('Non‑essential cookies disabled.');
+        }
+
+        document.getElementById('accept-btn').addEventListener('click', () => {
+            CookieUtil.set('cookieConsent', 'true', { expires: 365 });
+            banner.style.display = 'none';
+            console.log('User accepted cookies.');
+            // Here you could initialize analytics
+        });
+
+        document.getElementById('decline-btn').addEventListener('click', () => {
+            CookieUtil.set('cookieConsent', 'false', { expires: 365 });
+            banner.style.display = 'none';
+            console.log('User declined non‑essential cookies.');
+        });
+    </script>
+</body>
+
+</html>
